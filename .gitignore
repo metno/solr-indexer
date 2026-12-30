@@ -6,6 +6,12 @@ idxenv
 *__pycache__*
 .env
 .*
+!.github/
+.github/*
+!.github/workflows/
+.github/workflows/*
+!.github/workflows/solr-compatibility.yml
 etc/
 !etc/cfg-template.cfg
 venv/
+.venv

@@ -433,6 +433,35 @@ python -m pytest tests/test_indexdata.py -v
 python -m pytest -m indexdata -v
 ```
 
+### Solr compatibility integration
+
+The Solr compatibility workflow tests this checkout against the configset
+repository's `master` branch on Solr 10. It runs on pushes, pull requests,
+manual dispatch, and daily. The configset's own workflow tests its checkout
+against indexer `master` on Solr 9 and 10. Merge the indexer integration
+harness before enabling the configset workflow that consumes it.
+
+The harness indexes every top-level `tests/input-files/*.xml` fixture and
+queries the resulting identifiers, selected fields, and parent relationship.
+It tests the `fail/` fixtures individually with an offline MMD vocabulary.
+`mmd_invalid_missing_keywords.xml` is currently accepted and reported as a
+known finding; the other five are required to fail for their expected reasons.
+Vocabulary revision `068ae90ec33efc2d175a7e624e7cac3cee0fdcfc` is pinned in CI.
+Feature-type lookups and thumbnails are disabled.
+
+To run it locally, first create a disposable SolrCloud collection with the
+configset and install the indexer with `pip install '.[rdflib]'`. Then run:
+
+```bash
+python tests/solr_compatibility.py --solr-url http://localhost:8983/solr \
+  --collection adc --vocabulary ../mmd/thesauri/mmd-vocabulary.ttl --allow-delete
+```
+
+**The harness deletes all documents in the specified collection**, including
+between negative cases. Never point it at a collection containing wanted data.
+CI prints the component revisions and Solr version to aid diagnosis. Testing
+two unmerged changes together requires a separate coordinated run.
+
 ### Using tox (recommended)
 
 All quality checks are managed through [tox](https://tox.wiki):

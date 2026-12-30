@@ -1,0 +1,82 @@
+name: Solr configset compatibility
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "19 2 * * *"
+
+jobs:
+  solr-compatibility:
+    name: Solr 10 configset compatibility
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Checkout latest configset
+        uses: actions/checkout@v6
+        with:
+          repository: metno/metsis-solr-configset
+          ref: master
+          path: configset
+
+      - name: Checkout MMD vocabulary
+        uses: actions/checkout@v6
+        with:
+          repository: metno/mmd
+          ref: 068ae90ec33efc2d175a7e624e7cac3cee0fdcfc
+          path: mmd
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install indexer
+        run: python -m pip install '.[rdflib]'
+
+      - name: Report revisions
+        run: |
+          git rev-parse HEAD
+          git -C configset rev-parse HEAD
+          git -C mmd rev-parse HEAD
+
+      - name: Start SolrCloud
+        run: |
+          docker build --build-arg SOLR_VERSION=10 -t metsis-solr-ci configset
+          docker run -d -p 8983:8983 -e SOLR_HEAP=1g -e SOLR_MODE=solrcloud --name metsis-solr-ci metsis-solr-ci
+          for attempt in {1..60}; do
+            if curl -fsS --max-time 5 \
+              'http://localhost:8983/solr/admin/collections?action=CLUSTERSTATUS&wt=json' |
+              jq -e '.responseHeader.status == 0 and (.cluster.live_nodes | length > 0)' >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "SolrCloud did not become ready" >&2
+          exit 1
+
+      - name: Upload configset and create collection
+        run: |
+          version=$(curl -fsS 'http://localhost:8983/solr/admin/info/system?wt=json' |
+            jq -er '.lucene["solr-spec-version"] | select(type == "string" and length > 0)')
+          echo "Solr ${version}"
+          [[ "${version%%.*}" == "10" ]]
+          python configset/upload_config.py --url http://localhost:8983 --config-name adc-ci \
+            --source-dir configset/conf --lucene-match-version 10.4
+          curl -fsS -G 'http://localhost:8983/solr/admin/collections' \
+            --data-urlencode 'action=CREATE' --data-urlencode 'name=adc' \
+            --data-urlencode 'numShards=1' --data-urlencode 'replicationFactor=1' \
+            --data-urlencode 'collection.configName=adc-ci' --data-urlencode 'wt=json' |
+            jq -e '.responseHeader.status == 0'
+          curl -fsS 'http://localhost:8983/solr/admin/collections?action=CLUSTERSTATUS&collection=adc&wt=json' |
+            jq -e '.cluster.collections.adc.configName == "adc-ci"'
+
+      - name: Index and query MMD fixtures
+        run: |
+          python tests/solr_compatibility.py --solr-url http://localhost:8983/solr \
+            --collection adc --vocabulary mmd/thesauri/mmd-vocabulary.ttl --allow-delete
+
+      - name: Show Solr logs on failure
+        if: failure()
+        run: docker logs metsis-solr-ci || true
