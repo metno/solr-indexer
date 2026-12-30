@@ -441,8 +441,9 @@ manual dispatch, and daily. The configset's own workflow tests its checkout
 against indexer `master` on Solr 9 and 10. Merge the indexer integration
 harness before enabling the configset workflow that consumes it.
 
-The harness indexes every top-level `tests/input-files/*.xml` fixture and
-queries the resulting identifiers, selected fields, and parent relationship.
+The harness runs the installed `indexdata` command on the top-level
+`tests/input-files/*.xml` fixtures, explicitly commits, then queries the
+resulting identifiers, selected fields, and parent relationship.
 It tests the `fail/` fixtures individually with an offline MMD vocabulary.
 `mmd_invalid_missing_keywords.xml` is currently accepted and reported as a
 known finding; the other five are required to fail for their expected reasons.

@@ -2,8 +2,10 @@
 
 import argparse
 import os
+import shutil
 import subprocess
 import sys
+import sysconfig
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -67,6 +69,15 @@ def clear_collection(url: str) -> None:
         raise RuntimeError("Collection was not empty after deletion")
 
 
+def commit_collection(url: str) -> None:
+    request_json(
+        "POST",
+        f"{url}/update",
+        params={"wt": "json", "omitHeader": "false"},
+        json={"commit": {"waitSearcher": True}},
+    )
+
+
 def query_documents(url: str) -> list[dict[str, Any]]:
     payload = request_json(
         "GET",
@@ -76,6 +87,7 @@ def query_documents(url: str) -> list[dict[str, Any]]:
             "fl": "id,metadata_identifier,title,title_no,related_dataset_id,isParent,isChild",
             "rows": 10000,
             "wt": "json",
+            "omitHeader": "false",
         },
     )
     result = payload["response"]
@@ -132,10 +144,11 @@ def run_indexer(config: Path, input_flag: str, path: Path) -> subprocess.Complet
     env["SOLRINDEXER_ASCII_ICONS"] = "1"
     env["SOLRINDEXER_LOGLEVEL"] = "INFO"
     env["SOLRINDEXER_LOG_RICH"] = "0"
+    executable = shutil.which("indexdata", path=sysconfig.get_path("scripts"))
+    if executable is None:
+        raise FileNotFoundError("indexdata is not installed for the current Python interpreter")
     command = [
-        sys.executable,
-        "-c",
-        "from solrindexer.cli import main; main()",
+        executable,
         "-c",
         str(config),
         input_flag,
@@ -194,12 +207,14 @@ def run(base_url: str, collection: str, vocabulary: Path) -> None:
             positive.stdout + positive.stderr
         ):
             raise AssertionError("Native vocabulary loader did not initialize")
+        commit_collection(url)
         check_positive_results(identifiers, query_documents(url))
         print(f"Verified {len(identifiers)} positive fixtures")
 
         for filename, identifier in negatives.items():
             clear_collection(url)
             result = run_indexer(config, "-i", FIXTURES / "fail" / filename)
+            commit_collection(url)
             documents = query_documents(url)
             output = result.stdout + result.stderr
             if filename in KNOWN_ACCEPTED and result.returncode == 0:
