@@ -65,4 +65,11 @@
     </mmd:instrument>
   </mmd:platform>
   <mmd:spatial_representation>grid</mmd:spatial_representation>
+  <mmd:project>
+    <mmd:short_name>SHORTONLY</mmd:short_name>
+  </mmd:project>
+  <mmd:project>
+    <mmd:short_name/>
+    <mmd:long_name/>
+  </mmd:project>
 </mmd:mmd>

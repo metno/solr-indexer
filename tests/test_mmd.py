@@ -41,6 +41,21 @@ def testToSolR():
     assert mydoc.tosolr
 
 
+@pytest.mark.indexdata
+@pytest.mark.parametrize("with_polygon", [True, False])
+def test_tosolr_uses_current_spatial_field(with_polygon):
+    root = ET.parse(infile).getroot()
+    if not with_polygon:
+        polygon = root.find(".//{http://www.met.no/schema/mmd}polygon")
+        assert polygon is not None
+        polygon.getparent().remove(polygon)
+
+    solr = MMD4SolR(mydoc=root).tosolr()
+
+    assert "geospatial_bounds3d" in solr
+    assert "geospatial_bounds" not in solr
+
+
 # ---------------------------------------------------------------------------
 # Platform extraction tests
 # ---------------------------------------------------------------------------
@@ -643,6 +658,59 @@ def test_extract_project_name_is_unique_and_sorted():
     assert solr["project_long_name"] == ["Zeta Long", "Alpha Long", "Zeta Long Duplicate"]
     assert solr["project_name"] == ["Alpha", "Zeta"]
     assert solr["project_name_facet"] == ["Alpha", "Zeta"]
+
+
+@pytest.mark.indexdata
+@pytest.mark.parametrize(
+    ("fixture", "expected"),
+    [
+        (
+            "full_mmdv4.xml",
+            [
+                {"short_name": "MYPR1", "long_name": "My Project 1"},
+                {"short_name": "MYPR2", "long_name": "My Project 2"},
+            ],
+        ),
+        ("mmd_multiple_temporal_extents.xml", [{"long_name": "SIOS InfraNor"}]),
+        ("mmd_minimal_optional_plus_defaults.xml", [{"long_name": "Long Name Only Project"}]),
+        ("mmd_platform_instrument_ancillary_full.xml", [{"short_name": "SHORTONLY"}]),
+        (
+            "mmd_related_links_and_datasets.xml",
+            [
+                {"short_name": "DUP", "long_name": "Duplicated Project"},
+                {"short_name": "AAA", "long_name": "Another Project"},
+                {"short_name": "DUP", "long_name": "Duplicated Project"},
+            ],
+        ),
+        (
+            "mmd_multilang_keywords_heavy.xml",
+            [
+                {
+                    "short_name": "ØKOSYSTEM",
+                    "long_name": 'Økosystem i Barentshavet – "Arven etter Nansen"',
+                },
+                {"long_name": "SIOS InfraNor"},
+            ],
+        ),
+    ],
+)
+def test_tosolr_project_json_from_fixtures(fixture, expected):
+    solr = MMD4SolR(f"./tests/input-files/{fixture}").tosolr()
+
+    assert json.loads(solr["project_json"]) == expected
+
+
+@pytest.mark.indexdata
+@pytest.mark.parametrize(
+    "fragments",
+    [(), ("<project/>",), ("<project><short_name/><long_name>  </long_name></project>",)],
+)
+def test_extract_project_json_omitted_without_names(fragments):
+    doc = MMD4SolR(mydoc=_make_mmd_with_project(*fragments))
+    solr = {}
+    doc._extract_projects(solr)
+
+    assert solr == {}
 
 
 @pytest.mark.indexdata
