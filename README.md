@@ -11,8 +11,6 @@
 [![Type and security](https://img.shields.io/github/check-runs/metno/solr-indexer/master?nameFilter=Quality%20checks%20%28tox%29&label=type%20%26%20security)](https://github.com/metno/solr-indexer/actions/workflows/build-test.yml)
 [![ADC integration](https://img.shields.io/github/check-runs/metno/solr-indexer/master?nameFilter=ADC%20integration%20%28thumbnail%20path%20contract%29&label=ADC%20integration)](https://github.com/metno/solr-indexer/actions/workflows/build-test.yml)
 
-Badges show the status on `master` and may be cached; check the Actions runs for current PR results.
-
 Tools and wrappers for indexing [MMD](https://github.com/metno/mmd) metadata into Apache Solr.
 Developed in the context of the Arctic Data Centre, supported through the SIOS-KC and Norwegian
 Scientific Data Network projects.
