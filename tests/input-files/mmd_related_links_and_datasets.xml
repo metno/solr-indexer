@@ -54,4 +54,16 @@
   </mmd:related_information>
   <mmd:related_dataset relation_type="parent">urn:uuid:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa</mmd:related_dataset>
   <mmd:related_dataset relation_type="auxiliary">urn:uuid:bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb</mmd:related_dataset>
+  <mmd:project>
+    <mmd:short_name>DUP</mmd:short_name>
+    <mmd:long_name>Duplicated Project</mmd:long_name>
+  </mmd:project>
+  <mmd:project>
+    <mmd:short_name>AAA</mmd:short_name>
+    <mmd:long_name>Another Project</mmd:long_name>
+  </mmd:project>
+  <mmd:project>
+    <mmd:short_name>DUP</mmd:short_name>
+    <mmd:long_name>Duplicated Project</mmd:long_name>
+  </mmd:project>
 </mmd:mmd>

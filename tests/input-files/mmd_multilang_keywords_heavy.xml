@@ -64,4 +64,14 @@
     <mmd:description>Landing page for multilingual fixture.</mmd:description>
     <mmd:resource>https://example.org/datasets/multilang-heavy</mmd:resource>
   </mmd:related_information>
+  <mmd:project>
+    <mmd:short_name>
+      ØKOSYSTEM
+    </mmd:short_name>
+    <mmd:long_name>Økosystem i Barentshavet – "Arven etter Nansen"</mmd:long_name>
+  </mmd:project>
+  <mmd:project>
+    <mmd:short_name>   </mmd:short_name>
+    <mmd:long_name>SIOS InfraNor</mmd:long_name>
+  </mmd:project>
 </mmd:mmd>

@@ -1,5 +1,17 @@
 # solrindexer
 
+[![Python 3.10](https://img.shields.io/github/check-runs/metno/solr-indexer/master?nameFilter=Tests%20%28py3.10%29&label=Python%203.10)](https://github.com/metno/solr-indexer/actions/workflows/build-test.yml)
+[![Python 3.11](https://img.shields.io/github/check-runs/metno/solr-indexer/master?nameFilter=Tests%20%28py3.11%29&label=Python%203.11)](https://github.com/metno/solr-indexer/actions/workflows/build-test.yml)
+[![Python 3.12](https://img.shields.io/github/check-runs/metno/solr-indexer/master?nameFilter=Tests%20%28py3.12%29&label=Python%203.12)](https://github.com/metno/solr-indexer/actions/workflows/build-test.yml)
+[![Python 3.13](https://img.shields.io/github/check-runs/metno/solr-indexer/master?nameFilter=Tests%20%28py3.13%29&label=Python%203.13)](https://github.com/metno/solr-indexer/actions/workflows/build-test.yml)
+[![Python 3.14](https://img.shields.io/github/check-runs/metno/solr-indexer/master?nameFilter=Tests%20%28py3.14%29&label=Python%203.14)](https://github.com/metno/solr-indexer/actions/workflows/build-test.yml)
+[![Python 3.15](https://img.shields.io/github/check-runs/metno/solr-indexer/master?nameFilter=Tests%20%28py3.15%29&label=Python%203.15)](https://github.com/metno/solr-indexer/actions/workflows/build-test.yml)
+
+[![Lint and format](https://img.shields.io/github/actions/workflow/status/metno/solr-indexer/syntax.yml?branch=master&label=lint%20%26%20format)](https://github.com/metno/solr-indexer/actions/workflows/syntax.yml)
+[![Type and security](https://img.shields.io/github/check-runs/metno/solr-indexer/master?nameFilter=Quality%20checks%20%28tox%29&label=type%20%26%20security)](https://github.com/metno/solr-indexer/actions/workflows/build-test.yml)
+[![ADC integration](https://img.shields.io/github/check-runs/metno/solr-indexer/master?nameFilter=ADC%20integration%20%28thumbnail%20path%20contract%29&label=ADC%20integration)](https://github.com/metno/solr-indexer/actions/workflows/build-test.yml)
+[![Solr compatibility](https://img.shields.io/github/actions/workflow/status/metno/solr-indexer/solr-compatibility.yml?branch=master&label=Solr%20compatibility)](https://github.com/metno/solr-indexer/actions/workflows/solr-compatibility.yml)
+
 Tools and wrappers for indexing [MMD](https://github.com/metno/mmd) metadata into Apache Solr.
 Developed in the context of the Arctic Data Centre, supported through the SIOS-KC and Norwegian
 Scientific Data Network projects.
@@ -421,6 +433,36 @@ python -m pytest tests/test_indexdata.py -v
 # Run only tests matching a marker
 python -m pytest -m indexdata -v
 ```
+
+### Solr compatibility integration
+
+The Solr compatibility workflow tests this checkout against the configset
+repository's `master` branch on Solr 10. It runs on pushes, pull requests,
+manual dispatch, and daily. The configset's own workflow tests its checkout
+against indexer `master` on Solr 9 and 10. Merge the indexer integration
+harness before enabling the configset workflow that consumes it.
+
+The harness runs the installed `indexdata` command on the top-level
+`tests/input-files/*.xml` fixtures, explicitly commits, then queries the
+resulting identifiers, selected fields, and parent relationship.
+It tests the `fail/` fixtures individually with an offline MMD vocabulary.
+`mmd_invalid_missing_keywords.xml` is currently accepted and reported as a
+known finding; the other five are required to fail for their expected reasons.
+Vocabulary revision `068ae90ec33efc2d175a7e624e7cac3cee0fdcfc` is pinned in CI.
+Feature-type lookups and thumbnails are disabled.
+
+To run it locally, first create a disposable SolrCloud collection with the
+configset and install the indexer with `pip install '.[rdflib]'`. Then run:
+
+```bash
+python tests/solr_compatibility.py --solr-url http://localhost:8983/solr \
+  --collection adc --vocabulary ../mmd/thesauri/mmd-vocabulary.ttl --allow-delete
+```
+
+**The harness deletes all documents in the specified collection**, including
+between negative cases. Never point it at a collection containing wanted data.
+CI prints the component revisions and Solr version to aid diagnosis. Testing
+two unmerged changes together requires a separate coordinated run.
 
 ### Using tox (recommended)
 

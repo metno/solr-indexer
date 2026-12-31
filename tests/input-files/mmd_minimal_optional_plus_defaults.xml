@@ -27,4 +27,7 @@
       <mmd:west>0.0</mmd:west>
     </mmd:rectangle>
   </mmd:geographic_extent>
+  <mmd:project>
+    <mmd:long_name>Long Name Only Project</mmd:long_name>
+  </mmd:project>
 </mmd:mmd>

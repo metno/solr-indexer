@@ -765,6 +765,7 @@ class MMD4SolR:
 
     def _extract_projects(self, solr_doc):
         short_names, long_names, project_names = [], [], []
+        project_json = []
         for node in self._nodes("./mmd:project"):
             short = self._first_text_for(node, "./mmd:short_name")
             long = self._first_text_for(node, "./mmd:long_name")
@@ -775,6 +776,18 @@ class MMD4SolR:
                 long_names.append(long)
             if short or long:
                 project_names.append(short or long)
+
+            # project_json keeps each short/long pair together, which the flat lists cannot.
+            project_entry = {
+                k: v for k, v in {"short_name": short, "long_name": long}.items() if v
+            }
+            if project_entry:
+                project_json.append(project_entry)
+
+        if project_json:
+            solr_doc["project_json"] = json.dumps(
+                project_json, ensure_ascii=False, separators=(",", ":")
+            )
         if project_names:
             project_names = sorted(set(project_names))
             solr_doc["project_short_name"] = short_names
